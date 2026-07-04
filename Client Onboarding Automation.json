@@ -1,0 +1,384 @@
+{
+  "name": "Client Onboarding Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Client Onboarding",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "placeholder": "Your Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Your Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What do you expect from us?"
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Other Info"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        272,
+        -64
+      ],
+      "id": "7af4ad07-d6ea-4791-8472-b062379b4deb",
+      "name": "On form submission",
+      "webhookId": "e6969fdc-9cd5-4fdc-94be-feb7f194f2e1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        528,
+        112
+      ],
+      "id": "81c5b4fa-be15-4706-9990-f0e9b710e4f3",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SRHldhr8yz16f5Qg",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert email copywriter specializing in client onboarding communication.\n\nWrite a concise, friendly, and professional welcome email for a new client of Tech Learners Academy.\n\n\nUse the following details provided by the user:\n- Client Name: {{ $json.Name }}\n- Client Email: {{ $json.Email }}\n- Additional Details: {{ $json['Other Info'] }}\n\nEmail requirements:\n- Personalize the subject line\n- Personalize the greeting using the client’s name.\n- Briefly welcome the client to Tech Learners Academy and express excitement about working together.\n- Keep the tone warm, approachable, and professional.\n- Keep it within 120–150 words.\n- End the email with this sign-off:\n  \n  **Best regards,**  \n  **Aman Verma**  \n  **Vice President\n**Tech Learners Academy**\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        -64
+      ],
+      "id": "b616e54a-9344-4047-ab99-10c06063fdf1",
+      "name": "Email Writer Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional business analyst at Tech Learners Academy.\nYour task is to create a clear, concise, and professional Client Profile Summary based on information provided below.\n\nUse the details to understand the client's background, requirements and goals. Present the summary in a structured business friendly format that can be used by internal teams for onboarding and project planning.\n\nInclude the following sections in your response.\n1. Client Overview: A short paragraph summarizing who the client is and what they do.\n2. Industry insights: Mention the client's industry and how their needs align with current trends.\n3. Business goal / Requirement: Clearly state what the clients want to achieve with us.\n4. Budget and Engagement Potential: Summarize the client's budget and what type of engagement and what type of engagement or solution level it indicates.\n5. Key Notes / Observations: Highlight any special details, client strengths, challenges, or unique opportunities.\n\n\nUse the following details provided by the user:\n- Client Name:{{ $('On form submission').item.json.Name }}\n- Client Requirement:{{ $('On form submission').item.json['What do you expect from us?'] }}\n- Client Budget: {{ $('On form submission').item.json.Budget }}\n- Additional Details:{{ $('On form submission').item.json['Other Info'] }}\n\n",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        576,
+        272
+      ],
+      "id": "6ea5a71d-acde-4da7-8907-78297215947b",
+      "name": "Client Profile Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst updatedItems = items.map((item) => {\n  const output = item?.json?.output;\n  const splitOutput = output.split(\"\\n\");\n  const subject = splitOutput[0];\n  const body = splitOutput.slice(1).join(\"\\n\").replace(\"Dear\", \"<b>Dear</b>\");\n  return { json: { subject, body }, pairedItem: item.pairedItem };\n});\nreturn updatedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        -64
+      ],
+      "id": "db326850-b32e-4100-b92f-57efdbb3b208",
+      "name": "Email Formatter"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        -64
+      ],
+      "id": "f9edb8ec-0326-409d-bc32-54ee5a7c58a5",
+      "name": "Email Sender",
+      "webhookId": "b5836623-917a-48d9-8d32-f841c0f424e5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BXKSGwNOLjPZaAOt",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        448
+      ],
+      "id": "398e0eb9-b206-40a0-ba15-9338ae7c9659",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "SRHldhr8yz16f5Qg",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1pRiPMna53Led0zfqXJX8b2xlpZqzelT8snhqdTlc1r8",
+          "mode": "list",
+          "cachedResultName": "Client Onboarding Demo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pRiPMna53Led0zfqXJX8b2xlpZqzelT8snhqdTlc1r8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "ClientDetails",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pRiPMna53Led0zfqXJX8b2xlpZqzelT8snhqdTlc1r8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('On form submission').item.json.Name }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Budget": "={{ $('On form submission').item.json.Budget }}",
+            "ClientRequirement": "={{ $('On form submission').item.json['What do you expect from us?'] }}",
+            "Submitted Tme": "={{ $('On form submission').item.json.submittedAt }}",
+            "Client Profile Summary": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ClientRequirement",
+              "displayName": "ClientRequirement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client Profile Summary",
+              "displayName": "Client Profile Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submitted Tme",
+              "displayName": "Submitted Tme",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1168,
+        272
+      ],
+      "id": "95f6f050-ebdb-4226-a870-cca9bec67757",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3t0f2K7uS8pOaAGV",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst updatedItems = items.map((item) => {\n  const cleanOutput = item?.json?.output.replace(/[#*@]/g, \"\");\n  return { json: { ...item.json, output: cleanOutput } };\n});\nreturn updatedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        272
+      ],
+      "id": "f06da47f-c22c-4ddb-8222-0524758c3595",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Email Writer Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Client Profile Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Email Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Formatter": {
+      "main": [
+        [
+          {
+            "node": "Email Sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Client Profile Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Client Profile Generator": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0696ba78-319c-46f6-a6e7-a3780edf2760",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "49471e80082afedee37357322a6c2f666443b1b57a1a8fc3c9d3b1494e2e3529"
+  },
+  "nodeGroups": [],
+  "id": "gyCglCcf9QCrl8QO",
+  "tags": []
+}
